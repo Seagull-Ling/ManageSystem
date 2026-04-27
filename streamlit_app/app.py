@@ -131,60 +131,70 @@ def get_table_download_link(df, filename="students.xlsx"):
 def login_page():
     set_page_style()
     
-    col1, col2, col3 = st.columns([1, 2, 1])
+    st.markdown("""
+    <div style="display: flex; justify-content: center;">
+        <div style="width: 400px; padding: 20px;">
+    """, unsafe_allow_html=True)
     
-    with col2:
-        st.markdown('<p class="header-text">📚 学生管理系统</p>', unsafe_allow_html=True)
-        st.markdown('<p class="subheader-text" style="text-align: center;">用户登录</p>', unsafe_allow_html=True)
-        
-        username = st.text_input("用户名", placeholder="请输入用户名")
-        password = st.text_input("密码", type="password", placeholder="请输入密码")
-        
-        captcha_input = st.text_input("验证码", placeholder="请输入验证码")
-        
-        img_col1, img_col2 = st.columns([1, 1])
-        with img_col1:
-            st.image(st.session_state.captcha_image, caption="验证码", use_column_width=True)
-        with img_col2:
-            if st.button("🔄 刷新验证码"):
-                refresh_captcha()
-                st.rerun()
-        
-        login_btn = st.button("登录", use_container_width=True)
-        
-        if login_btn:
-            if not username or not password:
-                st.error("请输入用户名和密码！")
-            elif not captcha_input:
-                st.error("请输入验证码！")
-            else:
-                if verify_captcha(captcha_input, st.session_state.captcha_code):
-                    user = authenticate(username, password)
-                    if user:
-                        st.session_state.logged_in = True
-                        st.session_state.user = user
-                        st.session_state.current_page = 'home'
-                        refresh_captcha()
-                        st.success("登录成功！")
-                        st.rerun()
-                    else:
-                        st.error("用户名或密码错误！")
-                        refresh_captcha()
-                        st.rerun()
+    st.markdown('<p class="header-text">📚 学生管理系统</p>', unsafe_allow_html=True)
+    st.markdown('<p class="subheader-text" style="text-align: center;">用户登录</p>', unsafe_allow_html=True)
+    
+    username = st.text_input("用户名", placeholder="请输入用户名", key="login_username")
+    password = st.text_input("密码", type="password", placeholder="请输入密码", key="login_password")
+    captcha_input = st.text_input("验证码", placeholder="请输入验证码", key="login_captcha")
+    
+    st.image(st.session_state.captcha_image, caption="验证码", use_column_width=True)
+    
+    st.markdown("""
+    <div style="display: flex; gap: 10px; margin-top: 10px;">
+    """, unsafe_allow_html=True)
+    
+    if st.button("🔄 刷新验证码", use_container_width=True, key="refresh_captcha"):
+        refresh_captcha()
+        st.rerun()
+    
+    login_btn = st.button("登录", use_container_width=True, key="login_btn")
+    
+    st.markdown("</div>", unsafe_allow_html=True)
+    
+    if login_btn:
+        if not username or not password:
+            st.error("请输入用户名和密码！")
+        elif not captcha_input:
+            st.error("请输入验证码！")
+        else:
+            if verify_captcha(captcha_input, st.session_state.captcha_code):
+                user = authenticate(username, password)
+                if user:
+                    st.session_state.logged_in = True
+                    st.session_state.user = user
+                    st.session_state.current_page = 'home'
+                    refresh_captcha()
+                    st.success("登录成功！")
+                    st.rerun()
                 else:
-                    st.error("验证码错误！")
+                    st.error("用户名或密码错误！")
                     refresh_captcha()
                     st.rerun()
-        
-        st.markdown("""
-        <div style="text-align: center; margin-top: 20px; padding: 10px; background-color: #e6f2ff; border-radius: 5px;">
-            <p style="color: #666; margin: 5px 0;">
-                <strong>测试账号：</strong><br>
-                管理员: root / root<br>
-                学生: 20001~21000 (密码同用户名)
-            </p>
+            else:
+                st.error("验证码错误！")
+                refresh_captcha()
+                st.rerun()
+    
+    st.markdown("""
+    <div style="text-align: center; margin-top: 20px; padding: 10px; background-color: #e6f2ff; border-radius: 5px;">
+        <p style="color: #666; margin: 5px 0;">
+            <strong>测试账号：</strong><br>
+            管理员: root / root<br>
+            学生: 20001~21000 (密码同用户名)
+        </p>
+    </div>
+    """, unsafe_allow_html=True)
+    
+    st.markdown("""
         </div>
-        """, unsafe_allow_html=True)
+    </div>
+    """, unsafe_allow_html=True)
 
 def sidebar():
     with st.sidebar:
@@ -311,145 +321,153 @@ def modify_scores_page():
     
     df = get_all_students()
     
-    col1, col2 = st.columns([1, 2])
+    if 'selected_student_data' not in st.session_state:
+        st.session_state.selected_student_data = None
     
-    with col1:
-        st.markdown('<p class="subheader-text">选择学生</p>', unsafe_allow_html=True)
-        
-        search_method = st.radio("搜索方式", ["按学号选择", "按姓名搜索"])
-        
-        selected_student = None
-        
-        if search_method == "按学号选择":
-            student_ids = df['学号'].tolist()
-            selected_id = st.selectbox("选择学号", student_ids, format_func=lambda x: f"{x}")
-            
-            if selected_id:
-                selected_student = df[df['学号'] == selected_id].iloc[0]
-        
-        else:
-            name_search = st.text_input("输入姓名搜索", placeholder="请输入学生姓名")
-            if name_search:
-                search_results = df[df['姓名'].str.contains(name_search, case=False, na=False)]
-                if not search_results.empty:
-                    selected_name = st.selectbox("选择学生", search_results['姓名'].tolist())
-                    selected_student = df[df['姓名'] == selected_name].iloc[0]
-                else:
-                    st.warning("未找到匹配的学生")
+    st.markdown('<p class="subheader-text">选择学生</p>', unsafe_allow_html=True)
     
-    with col2:
-        if selected_student is not None:
-            st.markdown('<p class="subheader-text">学生当前信息</p>', unsafe_allow_html=True)
-            
-            info_col1, info_col2 = st.columns(2)
-            
-            with info_col1:
-                st.markdown(f"""
-                <div class="info-box">
-                    <p><strong>学号：</strong>{selected_student['学号']}</p>
-                    <p><strong>姓名：</strong>{selected_student['姓名']}</p>
-                    <p><strong>性别：</strong>{selected_student['性别']}</p>
-                    <p><strong>年龄：</strong>{selected_student['年龄']} 岁</p>
-                </div>
-                """, unsafe_allow_html=True)
-            
-            with info_col2:
-                st.markdown(f"""
-                <div class="info-box">
-                    <p><strong>高数成绩：</strong>{selected_student['高数']} 分</p>
-                    <p><strong>C语言成绩：</strong>{selected_student['C']} 分</p>
-                    <p><strong>Python成绩：</strong>{selected_student['Python']} 分</p>
-                </div>
-                """, unsafe_allow_html=True)
-            
-            st.markdown('---')
-            st.markdown('<p class="subheader-text">修改成绩</p>', unsafe_allow_html=True)
-            
-            with st.form("modify_score_form"):
-                subject = st.selectbox("选择科目", ["高数", "C", "Python"])
-                new_score = st.number_input("新成绩", min_value=0, max_value=100, value=int(selected_student[subject]))
-                
-                submit_btn = st.form_submit_button("提交修改")
-                
-                if submit_btn:
-                    if update_student_score(selected_student['学号'], subject, new_score):
-                        st.success(f"成功修改 {selected_student['姓名']} 的 {subject} 成绩为 {new_score} 分！")
-                        st.rerun()
-                    else:
-                        st.error("修改失败！")
-        else:
-            st.markdown("""
-            <div class="warning-box">
-                <p>请从左侧选择一个学生，查看其当前成绩并进行修改。</p>
+    search_method = st.radio("搜索方式", ["按学号选择", "按姓名搜索"])
+    
+    if search_method == "按学号选择":
+        student_ids = df['学号'].tolist()
+        selected_id = st.selectbox("选择学号", student_ids, format_func=lambda x: f"{x}")
+        
+        if selected_id:
+            st.session_state.selected_student_data = df[df['学号'] == selected_id].iloc[0]
+    
+    else:
+        name_search = st.text_input("输入姓名搜索", placeholder="请输入学生姓名")
+        if name_search:
+            search_results = df[df['姓名'].str.contains(name_search, case=False, na=False)]
+            if not search_results.empty:
+                selected_name = st.selectbox("选择学生", search_results['姓名'].tolist())
+                st.session_state.selected_student_data = df[df['姓名'] == selected_name].iloc[0]
+            else:
+                st.warning("未找到匹配的学生")
+                st.session_state.selected_student_data = None
+    
+    st.markdown('---')
+    
+    if st.session_state.selected_student_data is not None:
+        selected_student = st.session_state.selected_student_data
+        st.markdown('<p class="subheader-text">学生当前信息</p>', unsafe_allow_html=True)
+        
+        info_col1, info_col2 = st.columns(2)
+        
+        with info_col1:
+            st.markdown(f"""
+            <div class="info-box">
+                <p><strong>学号：</strong>{selected_student['学号']}</p>
+                <p><strong>姓名：</strong>{selected_student['姓名']}</p>
+                <p><strong>性别：</strong>{selected_student['性别']}</p>
+                <p><strong>年龄：</strong>{selected_student['年龄']} 岁</p>
             </div>
             """, unsafe_allow_html=True)
+        
+        with info_col2:
+            st.markdown(f"""
+            <div class="info-box">
+                <p><strong>高数成绩：</strong>{selected_student['高数']} 分</p>
+                <p><strong>C语言成绩：</strong>{selected_student['C']} 分</p>
+                <p><strong>Python成绩：</strong>{selected_student['Python']} 分</p>
+            </div>
+            """, unsafe_allow_html=True)
+        
+        st.markdown('---')
+        st.markdown('<p class="subheader-text">修改成绩</p>', unsafe_allow_html=True)
+        
+        subject = st.selectbox("选择科目", ["高数", "C", "Python"])
+        new_score = st.number_input("新成绩", min_value=0, max_value=100, value=int(selected_student[subject]))
+        
+        if st.button("提交修改"):
+            if update_student_score(selected_student['学号'], subject, new_score):
+                st.success(f"成功修改 {selected_student['姓名']} 的 {subject} 成绩为 {new_score} 分！")
+                st.session_state.selected_student_data = None
+                st.rerun()
+            else:
+                st.error("修改失败！")
+    else:
+        st.markdown("""
+        <div class="warning-box">
+            <p>请选择一个学生，查看其当前成绩并进行修改。</p>
+        </div>
+        """, unsafe_allow_html=True)
 
 def search_scores_page():
     st.markdown('<p class="header-text">🔍 搜索成绩</p>', unsafe_allow_html=True)
     
-    col1, col2 = st.columns([1, 2])
+    if 'search_results' not in st.session_state:
+        st.session_state.search_results = None
+    if 'search_performed' not in st.session_state:
+        st.session_state.search_performed = False
     
-    with col1:
-        st.markdown('<p class="subheader-text">搜索条件</p>', unsafe_allow_html=True)
-        
-        search_by = st.radio("搜索方式", ["按学号", "按姓名"])
-        
-        keyword = st.text_input(
-            "输入搜索内容",
-            placeholder=f"请输入{'学号' if search_by == '按学号' else '姓名'}"
-        )
-        
-        search_btn = st.button("🔍 搜索")
+    st.markdown('<p class="subheader-text">搜索条件</p>', unsafe_allow_html=True)
     
-    with col2:
-        if search_btn and keyword:
-            if search_by == "按学号":
-                try:
-                    student_id = int(keyword)
-                    results = search_students(keyword, by='id')
-                except:
-                    st.error("请输入有效的学号（数字）")
-                    results = pd.DataFrame()
-            else:
-                results = search_students(keyword, by='name')
+    search_by = st.radio("搜索方式", ["按学号", "按姓名"])
+    
+    keyword = st.text_input(
+        "输入搜索内容",
+        placeholder=f"请输入{'学号' if search_by == '按学号' else '姓名'}"
+    )
+    
+    search_btn = st.button("🔍 搜索")
+    
+    if search_btn and keyword:
+        if search_by == "按学号":
+            try:
+                student_id = int(keyword)
+                results = search_students(keyword, by='id')
+            except:
+                st.error("请输入有效的学号（数字）")
+                results = pd.DataFrame()
+        else:
+            results = search_students(keyword, by='name')
+        
+        st.session_state.search_results = results
+        st.session_state.search_performed = True
+    
+    st.markdown('---')
+    
+    if st.session_state.search_performed and st.session_state.search_results is not None:
+        results = st.session_state.search_results
+        
+        if not results.empty:
+            st.markdown(f'<p class="subheader-text">找到 {len(results)} 条结果</p>', unsafe_allow_html=True)
+            st.dataframe(results, use_container_width=True, hide_index=True)
             
-            if not results.empty:
-                st.markdown(f'<p class="subheader-text">找到 {len(results)} 条结果</p>', unsafe_allow_html=True)
-                st.dataframe(results, use_container_width=True, hide_index=True)
+            if len(results) == 1:
+                student = results.iloc[0]
+                st.markdown("---")
+                st.markdown('<p class="subheader-text">成绩详情</p>', unsafe_allow_html=True)
                 
-                if len(results) == 1:
-                    student = results.iloc[0]
-                    st.markdown("---")
-                    st.markdown('<p class="subheader-text">成绩详情</p>', unsafe_allow_html=True)
-                    
-                    score_col1, score_col2, score_col3 = st.columns(3)
-                    
-                    with score_col1:
-                        st.metric("高数", f"{student['高数']} 分")
-                    with score_col2:
-                        st.metric("C语言", f"{student['C']} 分")
-                    with score_col3:
-                        st.metric("Python", f"{student['Python']} 分")
-                    
-                    total = student['高数'] + student['C'] + student['Python']
-                    avg = total / 3
-                    st.metric("总分/平均分", f"{total} 分 / {avg:.1f} 分")
-            else:
-                st.markdown("""
-                <div class="warning-box">
-                    <p>未找到匹配的学生，请检查搜索条件。</p>
-                </div>
-                """, unsafe_allow_html=True)
+                score_col1, score_col2, score_col3 = st.columns(3)
+                
+                with score_col1:
+                    st.metric("高数", f"{student['高数']} 分")
+                with score_col2:
+                    st.metric("C语言", f"{student['C']} 分")
+                with score_col3:
+                    st.metric("Python", f"{student['Python']} 分")
+                
+                total = student['高数'] + student['C'] + student['Python']
+                avg = total / 3
+                st.metric("总分/平均分", f"{total} 分 / {avg:.1f} 分")
         else:
             st.markdown("""
-            <div class="info-box">
-                <p>请选择搜索方式并输入搜索内容，然后点击搜索按钮。</p>
-                <ul>
-                    <li><strong>按学号</strong>：输入完整学号，如 20001</li>
-                    <li><strong>按姓名</strong>：输入姓名或部分姓名，支持模糊搜索</li>
-                </ul>
+            <div class="warning-box">
+                <p>未找到匹配的学生，请检查搜索条件。</p>
             </div>
             """, unsafe_allow_html=True)
+    else:
+        st.markdown("""
+        <div class="info-box">
+            <p>请选择搜索方式并输入搜索内容，然后点击搜索按钮。</p>
+            <ul>
+                <li><strong>按学号</strong>：输入完整学号，如 20001</li>
+                <li><strong>按姓名</strong>：输入姓名或部分姓名，支持模糊搜索</li>
+            </ul>
+        </div>
+        """, unsafe_allow_html=True)
 
 def export_data_page():
     st.markdown('<p class="header-text">📊 导出数据</p>', unsafe_allow_html=True)
