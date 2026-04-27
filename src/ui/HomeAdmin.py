@@ -18,7 +18,7 @@ from data_manager import data_manager
 
 ROOT_IMG_PATH = os.path.join(lib_path, 'root.png')
 
-class AdminHome:
+class AdminHomeWindow:
     def __init__(self):
         self.root = tk.Tk()
         self.root.title('学生信息管理系统 - 管理员')
@@ -199,7 +199,7 @@ class AdminHome:
             Login()
 
 def AdminHome():
-    AdminHome()
+    AdminHomeWindow()
 
 if __name__ == '__main__':
     AdminHome()

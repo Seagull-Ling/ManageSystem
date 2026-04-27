@@ -15,7 +15,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 
 from data_manager import data_manager
 
-class StudentHome:
+class StudentHomeWindow:
     def __init__(self):
         self.root = tk.Tk()
         self.root.title('学生信息管理系统 - 学生')
@@ -156,7 +156,7 @@ class StudentHome:
             Login()
 
 def StudentHome():
-    StudentHome()
+    StudentHomeWindow()
 
 if __name__ == '__main__':
     StudentHome()
