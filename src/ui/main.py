@@ -1,11 +1,15 @@
 '''
 @coding=UTF-8
-@auther:Yan Chen, Fei JianLin, Yang Cheng, Tang YuHao
-@time:2020-06
+@time:2026-04
 @ui:Main
 '''
 
-from src.ui.Login import Login
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(__file__))
+
+from Login import Login
 
 if __name__ == '__main__':
     Login()
